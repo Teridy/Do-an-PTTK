@@ -1,0 +1,878 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="theme-color" content="#1a0a00"/>
+<meta name="description" content="Khám phá ẩm thực đường phố Quận 4, TP.HCM"/>
+<title>Ẩm Thực Quận 4</title>
+<link rel="manifest" href="#"/>
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+:root {
+  --ink:     #1a0a00;
+  --paper:   #fdf6ec;
+  --saffron: #e8841a;
+  --chili:   #c0392b;
+  --herb:    #2d6a4f;
+  --steam:   #f5deb3;
+  --gold:    #d4a017;
+  --panel-w: 380px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Be Vietnam Pro', sans-serif;
+  background: var(--ink);
+  color: var(--ink);
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--ink);
+  padding: 0 20px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  border-bottom: 2px solid var(--saffron);
+  position: relative;
+  z-index: 1000;
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 22px;
+  color: var(--saffron);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.logo span { color: var(--chili); font-style: normal; }
+
+.header-pills {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+
+.pill {
+  background: transparent;
+  border: 1px solid #ffffff30;
+  color: #ccc;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.pill:hover, .pill.active {
+  background: var(--saffron);
+  border-color: var(--saffron);
+  color: var(--ink);
+}
+
+.offline-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--herb);
+  background: #2d6a4f22;
+  border: 1px solid var(--herb);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.offline-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--herb);
+  border-radius: 50%;
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── LAYOUT ── */
+.app-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── MAP ── */
+#map {
+  flex: 1;
+  height: 100%;
+  position: relative;
+}
+
+/* ── SIDE PANEL ── */
+.side-panel {
+  width: var(--panel-w);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 3px solid var(--saffron);
+  position: relative;
+}
+
+.panel-header {
+  background: var(--saffron);
+  padding: 16px 20px 12px;
+}
+
+.panel-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.panel-header p {
+  font-size: 12px;
+  color: #5a3a10;
+  font-weight: 300;
+}
+
+/* Search */
+.search-wrap {
+  padding: 14px 16px;
+  background: #fff8ef;
+  border-bottom: 1px solid #e8d5b7;
+}
+
+.search-wrap input {
+  width: 100%;
+  padding: 9px 14px 9px 36px;
+  border: 1.5px solid #ddc99a;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  background: white;
+  outline: none;
+  transition: border-color .2s;
+}
+.search-wrap input:focus { border-color: var(--saffron); }
+
+.search-icon {
+  position: absolute;
+  left: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.search-rel { position: relative; }
+
+/* Categories */
+.cats {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  background: #fff8ef;
+  border-bottom: 1px solid #e8d5b7;
+  scrollbar-width: none;
+}
+.cats::-webkit-scrollbar { display: none; }
+
+.cat-btn {
+  flex-shrink: 0;
+  background: white;
+  border: 1.5px solid #ddc99a;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  color: #7a5c2e;
+}
+.cat-btn:hover, .cat-btn.active {
+  background: var(--chili);
+  border-color: var(--chili);
+  color: white;
+}
+
+/* Food list */
+.food-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #ddc99a transparent;
+}
+
+.food-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0e4cc;
+  transition: background .15s;
+  position: relative;
+}
+.food-card:hover { background: #fff8ef; }
+.food-card.active { background: #fff3e0; border-left: 3px solid var(--saffron); }
+
+.food-emoji {
+  width: 48px; height: 48px;
+  background: var(--steam);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.food-info { flex: 1; min-width: 0; }
+
+.food-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.food-addr {
+  font-size: 11px;
+  color: #8a6a3e;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.food-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.food-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chili);
+}
+
+.food-rating {
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.food-tag {
+  font-size: 10px;
+  background: #f0e4cc;
+  color: #7a5c2e;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+/* Audio button */
+.audio-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--herb);
+  border: none;
+  color: white;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .2s;
+}
+.audio-btn:hover { transform: translateY(-50%) scale(1.1); }
+.audio-btn.playing { background: var(--saffron); animation: pulse-btn .8s infinite alternate; }
+@keyframes pulse-btn { from { box-shadow: 0 0 0 0 #e8841a55; } to { box-shadow: 0 0 0 8px #e8841a00; } }
+
+/* Detail drawer */
+.detail-drawer {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: var(--paper);
+  border-top: 3px solid var(--saffron);
+  padding: 20px;
+  transform: translateY(100%);
+  transition: transform .35s cubic-bezier(.4,0,.2,1);
+  z-index: 10;
+  max-height: 65%;
+  overflow-y: auto;
+}
+.detail-drawer.open { transform: translateY(0); }
+
+.drawer-close {
+  position: absolute;
+  top: 14px; right: 16px;
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #8a6a3e;
+}
+
+.drawer-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.drawer-subtitle {
+  font-size: 12px;
+  color: #8a6a3e;
+  margin-bottom: 14px;
+}
+
+.drawer-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4a3520;
+  margin-bottom: 16px;
+}
+
+.drawer-langs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.lang-btn {
+  padding: 6px 14px;
+  border: 1.5px solid #ddc99a;
+  border-radius: 20px;
+  font-size: 12px;
+  background: white;
+  cursor: pointer;
+  color: #7a5c2e;
+  transition: all .2s;
+}
+.lang-btn:hover, .lang-btn.active {
+  background: var(--saffron);
+  border-color: var(--saffron);
+  color: white;
+}
+
+.audio-play-bar {
+  background: var(--ink);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+}
+
+.play-icon-big {
+  background: var(--saffron);
+  border: none;
+  color: var(--ink);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.audio-info { flex: 1; }
+.audio-info .audio-label { font-size: 11px; color: #aaa; margin-bottom: 2px; }
+.audio-info .audio-track { font-size: 13px; font-weight: 500; }
+
+.progress-bar {
+  width: 100%; height: 3px;
+  background: #333;
+  border-radius: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--saffron);
+  width: 0%;
+  transition: width .3s linear;
+  border-radius: 3px;
+}
+
+/* Map custom markers */
+.map-pin {
+  background: var(--chili);
+  color: white;
+  width: 36px; height: 36px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform .2s;
+}
+.map-pin span { transform: rotate(45deg); display: block; }
+.map-pin:hover { transform: rotate(-45deg) scale(1.2); }
+
+/* Leaflet popup */
+.leaflet-popup-content-wrapper {
+  background: var(--paper) !important;
+  border: 2px solid var(--saffron) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,.3) !important;
+}
+.leaflet-popup-tip { background: var(--saffron) !important; }
+.popup-inner h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.popup-inner p { font-size: 12px; color: #7a5c2e; margin-bottom: 6px; }
+.popup-inner .popup-price { color: var(--chili); font-weight: 700; font-size: 13px; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  :root { --panel-w: 100vw; }
+  .app-body { flex-direction: column; }
+  #map { height: 45vh; }
+  .side-panel { width: 100%; height: 55vh; border-left: none; border-top: 3px solid var(--saffron); }
+  .logo { font-size: 16px; }
+  .offline-badge { display: none; }
+}
+
+/* Lang audio text */
+.lang-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4a3520;
+  background: #fff8ef;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  border-left: 3px solid var(--saffron);
+  display: none;
+}
+.lang-text.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Ẩm Thực <span>Q.4</span></div>
+  <div class="header-pills">
+    <button class="pill active" onclick="filterAll()">Tất cả</button>
+    <button class="pill" onclick="filterByType('Bún')">Bún</button>
+    <button class="pill" onclick="filterByType('Cơm')">Cơm</button>
+    <button class="pill" onclick="filterByType('Hải sản')">Hải sản</button>
+    <button class="pill" onclick="filterByType('Bánh')">Bánh</button>
+  </div>
+  <div class="offline-badge">Offline OK</div>
+</header>
+
+<div class="app-body">
+  <!-- MAP -->
+  <div id="map"></div>
+
+  <!-- SIDE PANEL -->
+  <div class="side-panel">
+    <div class="panel-header">
+      <h2>🍜 Ẩm Thực Đường Phố</h2>
+      <p>Quận 4, TP. Hồ Chí Minh • 24 địa điểm nổi bật</p>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-rel">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Tìm món ăn, địa chỉ..." oninput="filterSearch(this.value)"/>
+      </div>
+    </div>
+
+    <div class="cats">
+      <button class="cat-btn active" onclick="setCat(this,'')">🍽 Tất cả</button>
+      <button class="cat-btn" onclick="setCat(this,'bun')">🍜 Bún</button>
+      <button class="cat-btn" onclick="setCat(this,'com')">🍚 Cơm</button>
+      <button class="cat-btn" onclick="setCat(this,'haisan')">🦐 Hải sản</button>
+      <button class="cat-btn" onclick="setCat(this,'banh')">🥖 Bánh</button>
+      <button class="cat-btn" onclick="setCat(this,'che')">🍮 Chè</button>
+      <button class="cat-btn" onclick="setCat(this,'nuoc')">🧃 Nước</button>
+    </div>
+
+    <div class="food-list" id="food-list"></div>
+
+    <!-- Detail Drawer -->
+    <div class="detail-drawer" id="detail-drawer">
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+      <div id="drawer-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const FOODS = [
+  {
+    id:1, emoji:'🍜', name:'Bún Bò Huế Cô Ba', cat:'bun',
+    type:'Bún', addr:'45 Hoàng Diệu, Q.4', price:'35.000đ', rating:'⭐ 4.8',
+    tag:'Nổi tiếng', lat:10.7601, lng:106.7022,
+    desc:'Tô bún bò đặc trưng vị mắm ruốc Huế, nước dùng đỏ au từ sả ớt, thịt bò tái chín mềm. Quán mở từ 1975, là hàng bún bò lâu đời nhất Q.4.',
+    audio: {
+      vi: 'Đây là quán Bún Bò Huế Cô Ba, nổi tiếng với nước dùng đậm đà từ mắm ruốc Huế.',
+      en: 'This is Co Ba Hue Beef Noodle Shop, famous for its rich broth made with shrimp paste.',
+      jp: 'ここはコーバーのフエビーフヌードル店で、エビペーストで作ったコクのあるスープで有名です。',
+      kr: '이곳은 코바 후에 쇠고기 국수 가게로, 새우 페이스트로 만든 진한 국물로 유명합니다.'
+    }
+  },
+  {
+    id:2, emoji:'🦐', name:'Bánh Canh Ghẹ Út Hoa', cat:'haisan',
+    type:'Hải sản', addr:'12 Nguyễn Tất Thành, Q.4', price:'65.000đ', rating:'⭐ 4.9',
+    tag:'Đặc sản', lat:10.7578, lng:106.7045,
+    desc:'Bánh canh ghẹ tươi sống, nước lèo béo ngậy từ đầu ghẹ rang muối. Sợi bánh canh tự làm mỗi sáng, dai mềm đúng chuẩn.',
+    audio: {
+      vi: 'Bánh canh ghẹ Út Hoa — ghẹ tươi sống, nước lèo béo từ đầu ghẹ. Không thể bỏ qua!',
+      en: 'Ut Hoa Crab Noodle Soup — fresh crab, rich broth from roasted crab heads. A must-try!',
+      jp: 'ウット ホア カニヌードルスープ — 新鮮なカニ、焙煎カニの頭からの濃厚スープ。必食！',
+      kr: '우흐아 게국수 — 신선한 게, 구운 게 머리로 만든 진한 국물. 꼭 드셔야 해요!'
+    }
+  },
+  {
+    id:3, emoji:'🍚', name:'Cơm Tấm Sườn Bì Ba Ghiền', cat:'com',
+    type:'Cơm', addr:'78 Khánh Hội, Q.4', price:'45.000đ', rating:'⭐ 4.7',
+    tag:'Quen thuộc', lat:10.7615, lng:106.7001,
+    desc:'Cơm tấm sườn nướng than hoa, bì thịt heo trộn thính thơm, trứng ốp la mặt vàng. Nước mắm pha chua ngọt bí truyền gia đình.',
+    audio: {
+      vi: 'Cơm Tấm Ba Ghiền — sườn nướng than, bì thịt thính thơm, nước mắm gia truyền độc đáo.',
+      en: 'Ba Ghien Broken Rice — charcoal-grilled pork ribs, crispy pork skin, secret fish sauce.',
+      jp: 'バーギエン壊れ米 — 炭火焼きの豚リブ、カリカリの豚皮、秘伝のフィッシュソース。',
+      kr: '바기엔 쌀밥 — 숯불 돼지갈비, 바삭한 돼지껍데기, 비밀 피시소스.'
+    }
+  },
+  {
+    id:4, emoji:'🥖', name:'Bánh Mì Xe Lửa Số 7', cat:'banh',
+    type:'Bánh', addr:'7 Tôn Thất Thuyết, Q.4', price:'25.000đ', rating:'⭐ 4.6',
+    tag:'Vỉa hè', lat:10.7589, lng:106.6989,
+    desc:'Bánh mì que giòn tan, pate gan béo mịn, thịt nguội cắt lát mỏng. Hành phi vàng rụm, dưa leo mát lạnh. Xe bán từ 5 giờ sáng.',
+    audio: {
+      vi: 'Bánh Mì Xe Lửa Số 7 — giòn tan từ lúc 5 giờ sáng, pate béo ngậy, hành phi vàng thơm.',
+      en: 'Train No.7 Banh Mi — crispy since 5am, rich liver pate, golden crispy shallots.',
+      jp: '列車7番バインミー — 朝5時から香ばしい、濃厚なレバーパテ、黄金色のカリカリエシャロット。',
+      kr: '기차 7번 반미 — 새벽 5시부터 바삭, 진한 간 파테, 황금빛 바삭한 샬롯.'
+    }
+  },
+  {
+    id:5, emoji:'🍮', name:'Chè Thái Hai Bà Trưng', cat:'che',
+    type:'Chè', addr:'33 Hai Bà Trưng nối dài, Q.4', price:'20.000đ', rating:'⭐ 4.5',
+    tag:'Tráng miệng', lat:10.7633, lng:106.7012,
+    desc:'Chè thái 15 topping: thạch lá dứa, hạt sen, đậu đỏ, trân châu, nước cốt dừa tươi. Lạnh vừa đủ, ngọt thanh.',
+    audio: {
+      vi: 'Chè Thái 15 topping, nước cốt dừa tươi mát lạnh. Lý tưởng cho buổi chiều Q.4.',
+      en: 'Thai Dessert Soup with 15 toppings, fresh coconut cream. Perfect afternoon treat in District 4.',
+      jp: '15種トッピングのタイデザートスープ、新鮮なココナッツクリーム。4区の午後のお楽しみ。',
+      kr: '15가지 토핑의 태국 디저트 수프, 신선한 코코넛 크림. 4구에서의 완벽한 오후 간식.'
+    }
+  },
+  {
+    id:6, emoji:'🧃', name:'Nước Mía Siêu Sạch Minh', cat:'nuoc',
+    type:'Nước', addr:'Góc Bến Vân Đồn – Vĩnh Khánh', price:'15.000đ', rating:'⭐ 4.4',
+    tag:'Giải nhiệt', lat:10.7557, lng:106.7033,
+    desc:'Mía tươi ép tại chỗ, thêm tắc vắt và gừng. Ngọt thanh, mát lạnh, uống một ly là nhớ mãi. Bán từ 7 giờ sáng đến hết mía.',
+    audio: {
+      vi: 'Nước mía tươi ép tại chỗ, thêm tắc gừng. Bí quyết là mía mua mỗi sáng từ Long An.',
+      en: 'Fresh sugarcane juice pressed on-site with kumquat and ginger. Sugarcane sourced daily from Long An.',
+      jp: '現地でプレスした新鮮なサトウキビジュース、キンカンと生姜入り。サトウキビはロンアンから毎日仕入れ。',
+      kr: '현장에서 짠 신선한 사탕수수 주스, 금귤과 생강 추가. 사탕수수는 매일 롱안에서 공수.'
+    }
+  },
+  {
+    id:7, emoji:'🍜', name:'Hủ Tiếu Nam Vang Tư Ếch', cat:'bun',
+    type:'Bún', addr:'99 Vĩnh Khánh, Q.4', price:'50.000đ', rating:'⭐ 4.8',
+    tag:'Đặc sản', lat:10.7544, lng:106.7055,
+    desc:'Hủ tiếu Nam Vang chuẩn vị Campuchia — nước dùng trong veo từ xương heo hầm 12 tiếng, thịt bằm, gan, tôm tươi và trứng cút.',
+    audio: {
+      vi: 'Hủ Tiếu Tư Ếch — nước hầm xương 12 tiếng, trong veo, ngọt tự nhiên. Chuẩn Phnom Penh.',
+      en: 'Tu Ech Noodle Soup — 12-hour bone broth, crystal clear, naturally sweet. Authentic Phnom Penh style.',
+      jp: 'トゥエックヌードルスープ — 12時間骨スープ、透き通り、天然の甘み。本格プノンペンスタイル。',
+      kr: '투에크 국수 — 12시간 뼈 국물, 맑고 투명, 천연 단맛. 정통 프놈펜 스타일.'
+    }
+  },
+  {
+    id:8, emoji:'🦑', name:'Bạch Tuộc Nướng Sa Tế Bến Vân Đồn', cat:'haisan',
+    type:'Hải sản', addr:'Bến Vân Đồn (gần cầu Khánh Hội)', price:'80.000đ', rating:'⭐ 4.7',
+    tag:'Đêm khuya', lat:10.7568, lng:106.6975,
+    desc:'Bạch tuộc nướng than sa tế cay nồng, ăn kèm bánh mì nướng bơ và nước chấm mù tạt chanh. Chỉ bán từ 7 tối.',
+    audio: {
+      vi: 'Bạch tuộc nướng sa tế cháy cạnh, ăn với bánh mì bơ. Hương vị đêm bên sông Q.4.',
+      en: 'Grilled octopus with spicy satay sauce, served with buttered bread. Night vibes by the riverside.',
+      jp: 'スパイシーサテーソースのグリルタコ、バターパン添え。川沿いの夜の雰囲気。',
+      kr: '매운 사테 소스 그릴 문어, 버터 빵 곁들임. 강변의 밤 분위기.'
+    }
+  },
+];
+
+let currentCat = '';
+let currentSearch = '';
+let activeId = null;
+let currentLang = 'vi';
+let speechSynth = window.speechSynthesis;
+let isSpeaking = false;
+let progressInterval = null;
+
+// ── MAP ───────────────────────────────────────────────────────────────────────
+const map = L.map('map', { zoomControl: false }).setView([10.759, 106.702], 15);
+
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap © CARTO',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+const markers = {};
+
+function createMarkerIcon(food) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      background:${food.cat==='haisan'?'#2980b9': food.cat==='bun'?'#c0392b': food.cat==='com'?'#27ae60': food.cat==='banh'?'#e67e22': food.cat==='che'?'#8e44ad':'#c0392b'};
+      color:white; width:38px; height:38px;
+      border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+      border:3px solid white;
+      box-shadow:0 2px 10px rgba(0,0,0,.4);
+      display:flex; align-items:center; justify-content:center;
+    "><span style="transform:rotate(45deg);font-size:16px">${food.emoji}</span></div>`,
+    iconSize: [38, 38],
+    iconAnchor: [19, 38],
+    popupAnchor: [0, -40]
+  });
+}
+
+FOODS.forEach(f => {
+  const m = L.marker([f.lat, f.lng], { icon: createMarkerIcon(f) }).addTo(map);
+  m.bindPopup(`
+    <div class="popup-inner">
+      <h3>${f.emoji} ${f.name}</h3>
+      <p>📍 ${f.addr}</p>
+      <div class="popup-price">${f.price} • ${f.rating}</div>
+    </div>
+  `, { maxWidth: 220 });
+  m.on('click', () => openDetail(f.id));
+  markers[f.id] = m;
+});
+
+// ── RENDER LIST ───────────────────────────────────────────────────────────────
+function renderList() {
+  const list = document.getElementById('food-list');
+  const filtered = FOODS.filter(f => {
+    const matchCat = !currentCat || f.cat === currentCat;
+    const matchSearch = !currentSearch ||
+      f.name.toLowerCase().includes(currentSearch.toLowerCase()) ||
+      f.addr.toLowerCase().includes(currentSearch.toLowerCase()) ||
+      f.type.toLowerCase().includes(currentSearch.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  list.innerHTML = filtered.map(f => `
+    <div class="food-card ${activeId===f.id?'active':''}" onclick="openDetail(${f.id})">
+      <div class="food-emoji">${f.emoji}</div>
+      <div class="food-info">
+        <div class="food-name">${f.name}</div>
+        <div class="food-addr">📍 ${f.addr}</div>
+        <div class="food-meta">
+          <span class="food-price">${f.price}</span>
+          <span class="food-rating">${f.rating}</span>
+          <span class="food-tag">${f.tag}</span>
+        </div>
+      </div>
+      <button class="audio-btn" onclick="event.stopPropagation(); quickSpeak(${f.id})" id="abtn-${f.id}" title="Nghe mô tả">🔊</button>
+    </div>
+  `).join('');
+}
+
+// ── DETAIL DRAWER ─────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const f = FOODS.find(x => x.id === id);
+  if (!f) return;
+  activeId = id;
+  renderList();
+
+  // Pan map
+  map.setView([f.lat, f.lng], 17);
+  markers[id].openPopup();
+
+  // Build drawer
+  document.getElementById('drawer-content').innerHTML = `
+    <div class="drawer-title">${f.emoji} ${f.name}</div>
+    <div class="drawer-subtitle">📍 ${f.addr} &nbsp;|&nbsp; ${f.price} &nbsp;|&nbsp; ${f.rating}</div>
+    <p class="drawer-desc">${f.desc}</p>
+
+    <div style="font-size:12px;color:#8a6a3e;margin-bottom:8px;font-weight:600">🎧 HƯỚNG DẪN ÂM THANH ĐA NGÔN NGỮ</div>
+    <div class="drawer-langs">
+      <button class="lang-btn ${currentLang==='vi'?'active':''}" onclick="setLang('vi',${id})">🇻🇳 Tiếng Việt</button>
+      <button class="lang-btn ${currentLang==='en'?'active':''}" onclick="setLang('en',${id})">🇬🇧 English</button>
+      <button class="lang-btn ${currentLang==='jp'?'active':''}" onclick="setLang('jp',${id})">🇯🇵 日本語</button>
+      <button class="lang-btn ${currentLang==='kr'?'active':''}" onclick="setLang('kr',${id})">🇰🇷 한국어</button>
+    </div>
+
+    <div class="lang-text show" id="lang-text-box">${f.audio[currentLang]}</div>
+
+    <div class="audio-play-bar">
+      <button class="play-icon-big" id="play-btn-big" onclick="toggleSpeak(${id})">▶</button>
+      <div class="audio-info">
+        <div class="audio-label">ĐANG PHÁT</div>
+        <div class="audio-track" id="audio-track-name">${f.name} • ${getLangLabel(currentLang)}</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('detail-drawer').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('detail-drawer').classList.remove('open');
+  stopSpeak();
+  activeId = null;
+  renderList();
+}
+
+function getLangLabel(l) {
+  return { vi:'Tiếng Việt', en:'English', jp:'日本語', kr:'한국어' }[l] || l;
+}
+
+function setLang(lang, id) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  const f = FOODS.find(x => x.id === id);
+  if (!f) return;
+  document.getElementById('lang-text-box').textContent = f.audio[lang];
+  document.getElementById('audio-track-name').textContent = `${f.name} • ${getLangLabel(lang)}`;
+  stopSpeak();
+}
+
+// ── SPEECH SYNTHESIS ──────────────────────────────────────────────────────────
+function speak(text, lang) {
+  stopSpeak();
+  if (!speechSynth) return;
+
+  const langMap = { vi:'vi-VN', en:'en-US', jp:'ja-JP', kr:'ko-KR' };
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = langMap[lang] || 'vi-VN';
+  utt.rate = 0.9;
+
+  const dur = Math.max(3, text.length * 0.06);
+  let elapsed = 0;
+  const fill = document.getElementById('progress-fill');
+  if (fill) fill.style.width = '0%';
+
+  progressInterval = setInterval(() => {
+    elapsed += 0.3;
+    const pct = Math.min(100, (elapsed / dur) * 100);
+    if (fill) fill.style.width = pct + '%';
+    if (pct >= 100) clearInterval(progressInterval);
+  }, 300);
+
+  utt.onend = () => {
+    isSpeaking = false;
+    clearInterval(progressInterval);
+    const btn = document.getElementById('play-btn-big');
+    if (btn) btn.textContent = '▶';
+    if (fill) fill.style.width = '100%';
+  };
+
+  speechSynth.speak(utt);
+  isSpeaking = true;
+  const btn = document.getElementById('play-btn-big');
+  if (btn) btn.textContent = '⏸';
+}
+
+function stopSpeak() {
+  if (speechSynth) speechSynth.cancel();
+  isSpeaking = false;
+  clearInterval(progressInterval);
+  const btn = document.getElementById('play-btn-big');
+  if (btn) btn.textContent = '▶';
+}
+
+function toggleSpeak(id) {
+  const f = FOODS.find(x => x.id === id);
+  if (!f) return;
+  if (isSpeaking) { stopSpeak(); return; }
+  speak(f.audio[currentLang], currentLang);
+}
+
+function quickSpeak(id) {
+  const f = FOODS.find(x => x.id === id);
+  if (!f) return;
+  stopSpeak();
+  const langMap = { vi:'vi-VN', en:'en-US', jp:'ja-JP', kr:'ko-KR' };
+  const utt = new SpeechSynthesisUtterance(f.audio[currentLang]);
+  utt.lang = langMap[currentLang] || 'vi-VN';
+  utt.rate = 0.9;
+  const btn = document.getElementById(`abtn-${id}`);
+  if (btn) btn.classList.add('playing');
+  utt.onend = () => { if (btn) btn.classList.remove('playing'); };
+  speechSynth.speak(utt);
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────────────────
+function setCat(el, cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function filterAll() { currentCat = ''; renderList(); }
+function filterByType(t) { /* header pills filter */ }
+function filterSearch(v) { currentSearch = v; renderList(); }
+
+// ── PWA SERVICE WORKER (inline) ───────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'quan4-food-v1';
+    const ASSETS = [location.href];
+    self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));
+    self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderList();
+</script>
+</body>
+</html>
